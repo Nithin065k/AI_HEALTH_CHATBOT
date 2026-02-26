@@ -233,7 +233,7 @@ app.get('/api/journal-prompts', (req, res) => {
 });
 
 // ─── Start Server ─────────────────────────────────────────────
-app.listen(PORT, () => {
+app.listen(PORT, '0,0,0,0' ,() => {
   console.log('\n╔══════════════════════════════════════════╗');
   console.log('║     🌿 SERENITY WELLNESS CHATBOT 🌿      ║');
   console.log('║      Powered by Groq (Free & Fast)       ║');
