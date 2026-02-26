@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Serenity — Mental Wellness Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Nunito:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ── Reset & Base ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+
+:root{
+  --sage:#7fa882;--sage-l:#b5d4b8;--sage-d:#4e7151;
+  --teal:#5b9ea0;--teal-l:#a8d4d6;
+  --cream:#f5f0e8;--warm:#fdf8f0;
+  --stone:#8c8070;--pebble:#c4b8a8;
+  --bark:#4a3f30;--ink:#2c2416;
+  --blush:#e8b4a0;--sky:#a8c8d8;
+  --gold:#c4a052;
+  --mist:rgba(180,210,182,0.15);
+  --glass:rgba(253,248,240,0.75);
+  --shadow:0 8px 40px rgba(74,63,48,0.1);
+  --r:18px;
+}
+
+body{
+  font-family:'Nunito',sans-serif;
+  background:var(--cream);
+  color:var(--bark);
+  display:flex;height:100vh;
+  position:relative;
+}
+
+/* ── Animated Background ── */
+.bg-canvas{
+  position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 90% 70% at 15% 5%, rgba(127,168,130,0.22) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 90% at 85% 95%, rgba(91,158,160,0.18) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 50% at 50% 50%, rgba(245,240,232,1) 0%, rgba(235,228,215,1) 100%);
+}
+
+.particle{
+  position:fixed;border-radius:50%;pointer-events:none;z-index:0;
+  animation:float var(--dur) ease-in-out infinite var(--delay) alternate;
+  opacity:0.4;filter:blur(var(--blur));
+}
+@keyframes float{
+  from{transform:translate(0,0) scale(1);}
+  to{transform:translate(var(--tx),var(--ty)) scale(var(--sc));}
+}
+
+/* ── Layout ── */
+.app-layout{
+  position:relative;z-index:1;
+  display:grid;
+  grid-template-columns:300px 1fr;
+  width:100%;height:100vh;
+}
+
+/* ══ SIDEBAR ══════════════════════════════════════ */
+.sidebar{
+  background:var(--glass);
+  backdrop-filter:blur(24px);
+  border-right:1px solid rgba(127,168,130,0.18);
+  display:flex;flex-direction:column;
+  padding:0;
+  overflow:hidden;
+  box-shadow:4px 0 24px rgba(74,63,48,0.06);
+}
+
+.sidebar-header{
+  padding:28px 24px 20px;
+  border-bottom:1px solid rgba(127,168,130,0.12);
+  animation:slideIn 0.6s ease both;
+}
+
+@keyframes slideIn{from{opacity:0;transform:translateX(-20px);}to{opacity:1;transform:translateX(0);}}
+
+.logo-row{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
+.logo-icon{
+  width:42px;height:42px;
+  background:linear-gradient(135deg,var(--sage),var(--sage-d));
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;
+  box-shadow:0 4px 12px rgba(78,113,81,0.3);
+}
+.logo-text{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--ink);}
+.logo-sub{font-size:0.72rem;color:var(--stone);letter-spacing:0.1em;text-transform:uppercase;}
+
+/* Mood Tracker */
+.section-title{
+  font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--stone);margin-bottom:10px;font-weight:600;
+}
+
+.sidebar-section{padding:18px 20px;border-bottom:1px solid rgba(127,168,130,0.1);}
+
+.mood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.mood-btn{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:8px 4px;border-radius:12px;
+  border:1.5px solid transparent;
+  background:rgba(255,255,255,0.5);
+  cursor:pointer;transition:all 0.2s;font-size:18px;
+}
+.mood-btn span.label{font-size:0.6rem;color:var(--stone);font-family:'Nunito',sans-serif;}
+.mood-btn:hover{transform:translateY(-2px);border-color:var(--sage-l);background:rgba(255,255,255,0.8);}
+.mood-btn.active{border-color:var(--sage);background:rgba(127,168,130,0.15);box-shadow:0 2px 8px rgba(127,168,130,0.2);}
+
+.mood-bar-wrap{margin-top:10px;}
+.mood-bar-label{display:flex;justify-content:space-between;font-size:0.7rem;color:var(--stone);margin-bottom:4px;}
+.mood-bar-track{height:6px;background:rgba(0,0,0,0.08);border-radius:3px;overflow:hidden;}
+.mood-bar-fill{
+  height:100%;border-radius:3px;transition:width 0.6s ease;
+  background:linear-gradient(90deg,#e88080,#f0c070,#7fa882);
+}
+
+/* Quick Actions */
+.quick-actions{display:flex;flex-direction:column;gap:6px;}
+.quick-action-btn{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;border-radius:12px;
+  border:none;background:rgba(255,255,255,0.5);
+  cursor:pointer;text-align:left;
+  font-family:'Nunito',sans-serif;font-size:0.82rem;color:var(--bark);
+  transition:all 0.2s;border:1px solid transparent;
+}
+.quick-action-btn:hover{
+  background:rgba(255,255,255,0.85);
+  border-color:rgba(127,168,130,0.25);
+  transform:translateX(3px);
+  box-shadow:0 2px 8px rgba(74,63,48,0.08);
+}
+.qa-icon{font-size:16px;flex-shrink:0;}
+.qa-text{display:flex;flex-direction:column;}
+.qa-title{font-weight:600;font-size:0.8rem;}
+.qa-sub{font-size:0.68rem;color:var(--stone);}
+
+/* Breathing panel */
+.breath-panel{
+  padding:16px;
+  background:rgba(127,168,130,0.08);
+  border-radius:14px;border:1px solid rgba(127,168,130,0.2);
+  display:none;
+}
+.breath-panel.active{display:block;}
+.breath-circle-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0;}
+.breath-circle{
+  width:80px;height:80px;border-radius:50%;
+  border:3px solid var(--sage);
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.72rem;color:var(--sage-d);font-weight:600;
+  transition:transform 0s;
+  position:relative;
+}
+.breath-circle::after{
+  content:'';position:absolute;inset:-6px;border-radius:50%;
+  border:1.5px solid rgba(127,168,130,0.3);
+}
+.breath-label{font-size:0.85rem;font-weight:600;color:var(--sage-d);}
+.breath-step{font-size:0.72rem;color:var(--stone);}
+.breath-controls{display:flex;gap:8px;margin-top:8px;}
+.breath-btn{
+  flex:1;padding:7px;border-radius:10px;border:none;
+  font-family:'Nunito',sans-serif;font-size:0.75rem;font-weight:600;
+  cursor:pointer;transition:all 0.2s;
+}
+.breath-start{background:var(--sage);color:white;}
+.breath-stop{background:rgba(0,0,0,0.08);color:var(--stone);}
+.breath-type-row{display:flex;gap:4px;margin-top:6px;}
+.btype-btn{
+  flex:1;padding:5px 4px;border-radius:8px;border:1px solid rgba(127,168,130,0.3);
+  background:rgba(255,255,255,0.5);font-size:0.65rem;
+  font-family:'Nunito',sans-serif;cursor:pointer;color:var(--stone);
+  transition:all 0.2s;
+}
+.btype-btn.active,.btype-btn:hover{background:var(--sage);color:white;border-color:var(--sage);}
+
+/* Journal panel */
+.journal-panel{display:none;}
+.journal-panel.active{display:block;}
+.journal-prompts{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+.journal-prompt{
+  padding:10px 12px;background:rgba(255,255,255,0.6);
+  border-radius:10px;border:1px solid rgba(127,168,130,0.15);
+  font-size:0.75rem;color:var(--bark);line-height:1.5;
+  cursor:pointer;transition:all 0.2s;
+}
+.journal-prompt:hover{background:rgba(255,255,255,0.9);border-color:var(--sage-l);}
+.journal-refresh{
+  margin-top:8px;width:100%;padding:7px;border:1px dashed rgba(127,168,130,0.4);
+  border-radius:10px;background:transparent;cursor:pointer;
+  font-family:'Nunito',sans-serif;font-size:0.75rem;color:var(--stone);
+  transition:all 0.2s;
+}
+.journal-refresh:hover{color:var(--sage-d);border-color:var(--sage);}
+
+/* Sidebar footer */
+.sidebar-footer{
+  margin-top:auto;padding:16px 20px;
+  border-top:1px solid rgba(127,168,130,0.1);
+  font-size:0.68rem;color:var(--stone);line-height:1.6;
+  background:rgba(255,255,255,0.3);
+}
+.crisis-link{color:var(--sage-d);font-weight:600;text-decoration:none;}
+
+/* ══ MAIN CHAT ═══════════════════════════════════ */
+.main-chat{
+  display:flex;flex-direction:column;
+  background:transparent;
+  overflow:hidden;
+}
+
+/* Chat top bar */
+.chat-topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 28px;
+  background:var(--glass);backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(127,168,130,0.12);
+  box-shadow:0 2px 12px rgba(74,63,48,0.05);
+  flex-shrink:0;
+}
+.chat-status{display:flex;align-items:center;gap:10px;}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#6dbe7a;box-shadow:0 0 0 3px rgba(109,190,122,0.2);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(109,190,122,0.2);}50%{box-shadow:0 0 0 6px rgba(109,190,122,0.1);}}
+.status-text{font-size:0.78rem;color:var(--stone);}
+.topbar-actions{display:flex;gap:8px;}
+.topbar-btn{
+  width:34px;height:34px;border-radius:10px;border:1px solid rgba(127,168,130,0.2);
+  background:rgba(255,255,255,0.5);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+  transition:all 0.2s;color:var(--stone);
+}
+.topbar-btn:hover{background:rgba(255,255,255,0.9);border-color:var(--sage-l);color:var(--sage-d);}
+
+/* Messages */
+.messages-area{
+  flex:1;overflow-y:auto;
+  padding:28px 28px 16px;
+  display:flex;flex-direction:column;gap:22px;
+  scroll-behavior:smooth;
+}
+.messages-area::-webkit-scrollbar{width:4px;}
+.messages-area::-webkit-scrollbar-track{background:transparent;}
+.messages-area::-webkit-scrollbar-thumb{background:var(--sage-l);border-radius:2px;}
+
+/* Day divider */
+.day-divider{
+  display:flex;align-items:center;gap:12px;
+  font-size:0.7rem;color:var(--stone);letter-spacing:0.08em;
+}
+.day-divider::before,.day-divider::after{
+  content:'';flex:1;height:1px;
+  background:linear-gradient(to right,transparent,rgba(127,168,130,0.2),transparent);
+}
+
+/* Message row */
+.msg-row{display:flex;gap:12px;animation:msgIn 0.35s ease both;}
+@keyframes msgIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.msg-row.user{flex-direction:row-reverse;}
+
+.avatar{
+  width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:17px;
+  box-shadow:0 2px 8px rgba(74,63,48,0.12);
+}
+.bot-av{background:linear-gradient(135deg,var(--sage),var(--sage-d));}
+.user-av{background:linear-gradient(135deg,#c9a07a,#a8784e);}
+
+.msg-content{max-width:68%;display:flex;flex-direction:column;gap:4px;}
+.msg-row.user .msg-content{align-items:flex-end;}
+
+.bubble{
+  padding:13px 17px;border-radius:18px;
+  font-size:0.875rem;line-height:1.7;
+  position:relative;
+}
+.bot-bubble{
+  background:rgba(255,255,255,0.82);
+  border:1px solid rgba(127,168,130,0.15);
+  border-bottom-left-radius:4px;
+  box-shadow:0 2px 12px rgba(74,63,48,0.06);
+  color:var(--bark);
+}
+.user-bubble{
+  background:linear-gradient(135deg,var(--sage) 0%,var(--sage-d) 100%);
+  color:white;border-bottom-right-radius:4px;
+  box-shadow:0 3px 12px rgba(78,113,81,0.3);
+}
+.msg-time{font-size:0.65rem;color:var(--pebble);padding:0 4px;}
+
+/* Image in chat */
+.chat-image{
+  margin-top:10px;border-radius:14px;overflow:hidden;
+  border:1px solid rgba(127,168,130,0.2);
+  box-shadow:0 4px 20px rgba(74,63,48,0.1);
+  max-width:320px;
+}
+.chat-image img{width:100%;display:block;}
+.chat-image .img-caption{
+  padding:8px 12px;background:rgba(255,255,255,0.7);
+  font-size:0.72rem;color:var(--stone);
+  font-style:italic;
+}
+.gen-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  margin-top:8px;padding:7px 14px;
+  border-radius:20px;border:1px solid rgba(127,168,130,0.35);
+  background:rgba(127,168,130,0.1);cursor:pointer;
+  font-family:'Nunito',sans-serif;font-size:0.78rem;color:var(--sage-d);
+  font-weight:600;transition:all 0.2s;
+}
+.gen-btn:hover{background:rgba(127,168,130,0.2);border-color:var(--sage);}
+
+/* Typing */
+.typing-indicator{display:flex;align-items:center;gap:5px;padding:14px 17px;}
+.typing-indicator span{
+  width:7px;height:7px;border-radius:50%;background:var(--sage);
+  animation:typeBounce 1.2s ease-in-out infinite;
+}
+.typing-indicator span:nth-child(2){animation-delay:0.2s;}
+.typing-indicator span:nth-child(3){animation-delay:0.4s;}
+@keyframes typeBounce{0%,60%,100%{transform:translateY(0);opacity:0.35;}30%{transform:translateY(-6px);opacity:1;}}
+
+/* Suggested replies */
+.suggestions{
+  display:flex;flex-wrap:wrap;gap:8px;
+  padding:0 28px 4px;
+}
+.suggest-chip{
+  padding:7px 14px;border-radius:20px;
+  border:1px solid rgba(127,168,130,0.3);
+  background:rgba(255,255,255,0.65);
+  font-family:'Nunito',sans-serif;font-size:0.78rem;color:var(--sage-d);
+  cursor:pointer;transition:all 0.2s;font-weight:500;
+  backdrop-filter:blur(8px);
+}
+.suggest-chip:hover{
+  background:rgba(255,255,255,0.95);
+  border-color:var(--sage);
+  transform:translateY(-2px);
+  box-shadow:0 4px 12px rgba(74,63,48,0.1);
+}
+
+/* Input area */
+.input-section{
+  padding:12px 20px 18px;
+  background:var(--glass);backdrop-filter:blur(20px);
+  border-top:1px solid rgba(127,168,130,0.12);
+  flex-shrink:0;
+}
+.input-row{display:flex;gap:10px;align-items:flex-end;}
+.input-wrap{
+  flex:1;position:relative;
+  background:rgba(255,255,255,0.8);
+  border:1.5px solid rgba(127,168,130,0.25);
+  border-radius:18px;
+  transition:border-color 0.2s,box-shadow 0.2s;
+  backdrop-filter:blur(8px);
+}
+.input-wrap:focus-within{
+  border-color:var(--sage);
+  box-shadow:0 0 0 3px rgba(127,168,130,0.12);
+  background:rgba(255,255,255,0.95);
+}
+.input-toolbar{
+  display:flex;gap:4px;padding:8px 12px 0;
+}
+.tool-btn{
+  padding:4px 8px;border-radius:8px;border:none;
+  background:transparent;cursor:pointer;font-size:14px;
+  color:var(--stone);transition:all 0.2s;
+  font-family:'Nunito',sans-serif;font-size:0.75rem;
+  display:flex;align-items:center;gap:4px;
+}
+.tool-btn:hover{background:rgba(127,168,130,0.12);color:var(--sage-d);}
+.tool-btn.active{background:rgba(127,168,130,0.18);color:var(--sage-d);}
+
+textarea{
+  width:100%;padding:10px 16px 12px;
+  border:none;background:transparent;
+  font-family:'Nunito',sans-serif;font-size:0.88rem;color:var(--bark);
+  resize:none;max-height:130px;line-height:1.55;outline:none;
+  display:block;
+}
+textarea::placeholder{color:var(--pebble);}
+.input-footer{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 12px 10px;
+}
+.char-count{font-size:0.65rem;color:var(--pebble);}
+.emoji-hint{font-size:0.65rem;color:var(--pebble);}
+
+.send-btn{
+  width:48px;height:48px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--sage),var(--sage-d));
+  border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(78,113,81,0.35);
+  transition:all 0.2s;
+}
+.send-btn:hover:not(:disabled){transform:scale(1.07);box-shadow:0 6px 18px rgba(78,113,81,0.45);}
+.send-btn:active:not(:disabled){transform:scale(0.95);}
+.send-btn:disabled{opacity:0.45;cursor:not-allowed;}
+.send-btn svg{width:18px;height:18px;fill:white;}
+
+.input-disclaimer{
+  text-align:center;font-size:0.66rem;color:var(--pebble);
+  margin-top:8px;
+}
+
+/* ── Image modal ── */
+.modal-overlay{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(44,36,22,0.7);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity 0.3s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-box{
+  background:var(--warm);border-radius:20px;padding:28px;
+  max-width:420px;width:90%;
+  box-shadow:0 20px 60px rgba(44,36,22,0.25);
+  transform:scale(0.95);transition:transform 0.3s;
+}
+.modal-overlay.open .modal-box{transform:scale(1);}
+.modal-title{font-family:'Playfair Display',serif;font-size:1.25rem;color:var(--ink);margin-bottom:6px;}
+.modal-sub{font-size:0.8rem;color:var(--stone);margin-bottom:18px;}
+.modal-input{
+  width:100%;padding:12px 14px;border-radius:12px;
+  border:1.5px solid rgba(127,168,130,0.3);
+  background:rgba(255,255,255,0.7);
+  font-family:'Nunito',sans-serif;font-size:0.85rem;color:var(--bark);
+  outline:none;margin-bottom:10px;
+}
+.modal-input:focus{border-color:var(--sage);}
+.mood-scene-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.scene-opt{
+  padding:8px;border-radius:10px;border:1.5px solid transparent;
+  background:rgba(255,255,255,0.6);cursor:pointer;text-align:center;
+  font-size:0.75rem;color:var(--bark);transition:all 0.2s;
+}
+.scene-opt:hover{border-color:var(--sage-l);}
+.scene-opt.sel{border-color:var(--sage);background:rgba(127,168,130,0.12);}
+.scene-icon{font-size:22px;display:block;margin-bottom:4px;}
+.modal-btns{display:flex;gap:10px;}
+.modal-cancel{
+  flex:1;padding:11px;border-radius:12px;
+  border:1px solid rgba(127,168,130,0.25);background:transparent;
+  font-family:'Nunito',sans-serif;font-size:0.85rem;color:var(--stone);cursor:pointer;
+}
+.modal-gen{
+  flex:2;padding:11px;border-radius:12px;border:none;
+  background:linear-gradient(135deg,var(--sage),var(--sage-d));
+  font-family:'Nunito',sans-serif;font-size:0.85rem;color:white;
+  font-weight:600;cursor:pointer;transition:all 0.2s;
+}
+.modal-gen:hover{box-shadow:0 4px 14px rgba(78,113,81,0.35);}
+.modal-gen:disabled{opacity:0.6;cursor:not-allowed;}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--ink);color:white;padding:10px 20px;border-radius:12px;
+  font-size:0.8rem;z-index:200;transition:transform 0.3s;pointer-events:none;
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* Scrolled image viewer */
+.img-viewer{
+  position:fixed;inset:0;z-index:150;
+  background:rgba(0,0,0,0.85);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;
+  display:none;
+}
+.img-viewer img{max-width:90vw;max-height:90vh;border-radius:12px;}
+.img-viewer-close{
+  position:absolute;top:20px;right:20px;
+  width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.15);
+  border:none;color:white;font-size:20px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* Responsive */
+@media(max-width:768px){
+  .app-layout{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg-canvas"></div>
+<!-- Particles created via JS -->
+
+<div class="app-layout">
+
+  <!-- ══ SIDEBAR ══════════════════════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-row">
+        <div class="logo-icon">🌿</div>
+        <div>
+          <div class="logo-text">Serenity</div>
+          <div class="logo-sub">Wellness Companion</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mood tracker -->
+    <div class="sidebar-section">
+      <div class="section-title">How are you feeling?</div>
+      <div class="mood-grid">
+        <button class="mood-btn" data-mood="happy" data-score="85" onclick="selectMood(this)">😊<span class="label">Happy</span></button>
+        <button class="mood-btn" data-mood="calm" data-score="70" onclick="selectMood(this)">😌<span class="label">Calm</span></button>
+        <button class="mood-btn" data-mood="sad" data-score="20" onclick="selectMood(this)">😢<span class="label">Sad</span></button>
+        <button class="mood-btn" data-mood="anxious" data-score="25" onclick="selectMood(this)">😰<span class="label">Anxious</span></button>
+        <button class="mood-btn" data-mood="angry" data-score="15" onclick="selectMood(this)">😤<span class="label">Angry</span></button>
+        <button class="mood-btn" data-mood="tired" data-score="30" onclick="selectMood(this)">😴<span class="label">Tired</span></button>
+        <button class="mood-btn" data-mood="hopeful" data-score="75" onclick="selectMood(this)">🌟<span class="label">Hopeful</span></button>
+        <button class="mood-btn" data-mood="stressed" data-score="20" onclick="selectMood(this)">😵<span class="label">Stressed</span></button>
+      </div>
+      <div class="mood-bar-wrap">
+        <div class="mood-bar-label"><span>Low</span><span id="moodScoreLabel">—</span><span>High</span></div>
+        <div class="mood-bar-track"><div class="mood-bar-fill" id="moodBarFill" style="width:50%"></div></div>
+      </div>
+    </div>
+
+    <!-- Quick Tools -->
+    <div class="sidebar-section">
+      <div class="section-title">Wellness Tools</div>
+      <div class="quick-actions">
+        <button class="quick-action-btn" onclick="togglePanel('breath')">
+          <span class="qa-icon">🌬️</span>
+          <span class="qa-text"><span class="qa-title">Breathing Exercise</span><span class="qa-sub">Box • 4-7-8 • Calm</span></span>
+        </button>
+        <button class="quick-action-btn" onclick="togglePanel('journal')">
+          <span class="qa-icon">📖</span>
+          <span class="qa-text"><span class="qa-title">Journal Prompts</span><span class="qa-sub">Guided reflection</span></span>
+        </button>
+        <button class="quick-action-btn" onclick="openImageModal()">
+          <span class="qa-icon">🎨</span>
+          <span class="qa-text"><span class="qa-title">Generate Calm Image</span><span class="qa-sub">AI-powered visualization</span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Breathing panel -->
+    <div class="sidebar-section" id="breathSection" style="display:none">
+      <div class="breath-panel active" id="breathPanel">
+        <div class="breath-type-row">
+          <button class="btype-btn active" data-type="box" onclick="setBreathType(this,'box')">Box</button>
+          <button class="btype-btn" data-type="4-7-8" onclick="setBreathType(this,'4-7-8')">4-7-8</button>
+          <button class="btype-btn" data-type="calm" onclick="setBreathType(this,'calm')">Calm</button>
+        </div>
+        <div class="breath-circle-wrap">
+          <div class="breath-circle" id="breathCircle">Breathe</div>
+          <div class="breath-label" id="breathLabel">Box Breathing</div>
+          <div class="breath-step" id="breathDesc">4 counts each phase</div>
+        </div>
+        <div class="breath-controls">
+          <button class="breath-btn breath-start" id="breathStartBtn" onclick="toggleBreathing()">▶ Start</button>
+          <button class="breath-btn breath-stop" onclick="togglePanel('breath')">✕ Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Journal panel -->
+    <div class="sidebar-section" id="journalSection" style="display:none">
+      <div class="journal-panel active">
+        <div class="section-title">Prompts for Today</div>
+        <div class="journal-prompts" id="journalPrompts">
+          <div class="journal-prompt" onclick="sendPromptToChat(this)">Loading prompts...</div>
+        </div>
+        <button class="journal-refresh" onclick="loadJournalPrompts()">↻ Refresh prompts</button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      💚 Serenity is not a substitute for professional mental health care.<br>
+      In crisis? Call or text <a class="crisis-link" href="tel:988">988</a> — Suicide & Crisis Lifeline
+    </div>
+  </aside>
+
+  <!-- ══ MAIN CHAT ═════════════════════════ -->
+  <main class="main-chat">
+    <!-- Topbar -->
+    <div class="chat-topbar">
+      <div class="chat-status">
+        <div class="status-dot"></div>
+        <span class="status-text">Serenity is here with you</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="topbar-btn" title="Generate wellness image" onclick="openImageModal()">🎨</button>
+        <button class="topbar-btn" title="Clear conversation" onclick="clearChat()">🗑️</button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages-area" id="messagesArea">
+      <div class="day-divider">Today</div>
+    </div>
+
+    <!-- Suggested replies -->
+    <div class="suggestions" id="suggestions">
+      <button class="suggest-chip" onclick="useSuggestion(this)">😔 I've been feeling anxious</button>
+      <button class="suggest-chip" onclick="useSuggestion(this)">😴 I can't sleep well</button>
+      <button class="suggest-chip" onclick="useSuggestion(this)">😤 I'm overwhelmed with stress</button>
+      <button class="suggest-chip" onclick="useSuggestion(this)">🌿 Guide me through breathing</button>
+    </div>
+
+    <!-- Input -->
+    <div class="input-section">
+      <div class="input-row">
+        <div class="input-wrap">
+          <div class="input-toolbar">
+            <button class="tool-btn" onclick="openImageModal()" title="Generate image">🎨 Image</button>
+            <button class="tool-btn" onclick="togglePanel('breath')" title="Breathing">🌬️ Breathe</button>
+            <button class="tool-btn" onclick="togglePanel('journal')" title="Journal">📖 Journal</button>
+          </div>
+          <textarea
+            id="userInput"
+            placeholder="Share what's on your mind… I'm here to listen 🌿"
+            rows="1"
+            oninput="autoResize(this);updateCharCount(this)"
+            onkeydown="handleKey(event)"
+            maxlength="1000"
+          ></textarea>
+          <div class="input-footer">
+            <span class="emoji-hint">Shift+Enter for new line</span>
+            <span class="char-count" id="charCount">0 / 1000</span>
+          </div>
+        </div>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+      <div class="input-disclaimer">Your conversations are private and not stored on any server</div>
+    </div>
+  </main>
+</div>
+
+<!-- ── Image Generation Modal ── -->
+<div class="modal-overlay" id="imageModal">
+  <div class="modal-box">
+    <div class="modal-title">🎨 Generate a Calming Image</div>
+    <div class="modal-sub">Describe a peaceful scene or pick a mood below</div>
+    <input class="modal-input" id="imagePromptInput" type="text" placeholder="e.g. misty forest at dawn with soft golden light…"/>
+    <div class="mood-scene-grid">
+      <div class="scene-opt" onclick="selectScene(this,'a serene forest with sunlight filtering through leaves')"><span class="scene-icon">🌲</span>Forest</div>
+      <div class="scene-opt" onclick="selectScene(this,'calm ocean waves at golden sunset, peaceful beach')"><span class="scene-icon">🌊</span>Ocean</div>
+      <div class="scene-opt" onclick="selectScene(this,'misty mountain meadow with wildflowers at sunrise')"><span class="scene-icon">🏔️</span>Mountains</div>
+      <div class="scene-opt" onclick="selectScene(this,'cozy rainy window with candles and warm light inside')"><span class="scene-icon">🕯️</span>Cozy</div>
+      <div class="scene-opt" onclick="selectScene(this,'sakura cherry blossom garden in soft spring light')"><span class="scene-icon">🌸</span>Garden</div>
+      <div class="scene-opt" onclick="selectScene(this,'starry night sky over a calm lake with reflections')"><span class="scene-icon">🌙</span>Night Sky</div>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeImageModal()">Cancel</button>
+      <button class="modal-gen" id="genImgBtn" onclick="generateImage()">✨ Generate Image</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<!-- ── Image Viewer ── -->
+<div class="img-viewer" id="imgViewer" onclick="this.style.display='none'">
+  <button class="img-viewer-close">✕</button>
+  <img id="imgViewerSrc" src="" alt=""/>
+</div>
+
+<script>
+// ─── State ──────────────────────────────────────────────────────
+const state = {
+  messages: [],
+  currentMood: null,
+  moodScore: 50,
+  breathType: 'box',
+  breathActive: false,
+  breathInterval: null,
+  breathData: null,
+  isLoading: false
+};
+
+const BREATH_CONFIGS = {
+  'box':   { name:'Box Breathing',   desc:'4 counts each',         steps:['Inhale','Hold','Exhale','Hold'],durations:[4,4,4,4],cycles:4 },
+  '4-7-8':{ name:'4-7-8 Breathing', desc:'Calming nerve technique',steps:['Inhale','Hold','Exhale'],       durations:[4,7,8],   cycles:4 },
+  'calm':  { name:'Calm Breathing',  desc:'Simple relaxation',      steps:['Inhale','Exhale'],              durations:[5,6],     cycles:6 }
+};
+
+// ─── Boot ────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  createParticles();
+  checkServerHealth();
+  setTimeout(() => addBotMessage(
+    "Hello, and welcome. 🌿\n\nI'm Serenity — your gentle wellness companion. This is a safe, judgment-free space just for you.\n\nYou can share what's on your mind, explore breathing exercises, journal prompts, or even ask me to generate a calming image to help ground you.\n\nHow are you feeling today?"
+  ), 500);
+});
+
+// ─── Particles ───────────────────────────────────────────────────
+function createParticles() {
+  const colors = ['rgba(127,168,130,0.4)','rgba(91,158,160,0.3)','rgba(168,200,216,0.35)','rgba(196,160,82,0.2)'];
+  for (let i = 0; i < 12; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = 80 + Math.random() * 200;
+    p.style.cssText = `
+      width:${size}px;height:${size}px;
+      left:${Math.random()*100}vw;top:${Math.random()*100}vh;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      --dur:${15+Math.random()*20}s;
+      --delay:-${Math.random()*20}s;
+      --tx:${(Math.random()-0.5)*80}px;
+      --ty:${(Math.random()-0.5)*80}px;
+      --sc:${0.9+Math.random()*0.3};
+      --blur:${30+Math.random()*40}px;
+    `;
+    document.body.appendChild(p);
+  }
+}
+
+// ─── Health check ────────────────────────────────────────────────
+async function checkServerHealth() {
+  try {
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    if (!d.anthropic) showToast('⚠️ Set ANTHROPIC_API_KEY in .env to enable chat');
+  } catch(e) {}
+}
+
+// ─── Mood ────────────────────────────────────────────────────────
+function selectMood(btn) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.currentMood = btn.dataset.mood;
+  state.moodScore = parseInt(btn.dataset.score);
+  document.getElementById('moodBarFill').style.width = state.moodScore + '%';
+  document.getElementById('moodScoreLabel').textContent = state.currentMood;
+  // Auto-send mood to chat
+  const msg = `I'm feeling ${state.currentMood} right now.`;
+  document.getElementById('userInput').value = msg;
+  sendMessage();
+}
+
+// ─── Panel toggle ────────────────────────────────────────────────
+function togglePanel(type) {
+  const sections = { breath: 'breathSection', journal: 'journalSection' };
+  const el = document.getElementById(sections[type]);
+  const isOpen = el.style.display !== 'none';
+  // Close all
+  Object.values(sections).forEach(id => document.getElementById(id).style.display = 'none');
+  if (!isOpen) {
+    el.style.display = 'block';
+    if (type === 'journal') loadJournalPrompts();
+  }
+}
+
+// ─── Breathing ───────────────────────────────────────────────────
+function setBreathType(btn, type) {
+  document.querySelectorAll('.btype-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.breathType = type;
+  if (state.breathActive) { stopBreathing(); }
+  const cfg = BREATH_CONFIGS[type];
+  document.getElementById('breathLabel').textContent = cfg.name;
+  document.getElementById('breathDesc').textContent = cfg.desc;
+}
+
+function toggleBreathing() {
+  state.breathActive ? stopBreathing() : startBreathing();
+}
+
+function startBreathing() {
+  state.breathActive = true;
+  document.getElementById('breathStartBtn').textContent = '⏹ Stop';
+  const cfg = BREATH_CONFIGS[state.breathType];
+  let stepIdx = 0, elapsed = 0;
+  const circle = document.getElementById('breathCircle');
+
+  function tick() {
+    if (!state.breathActive) return;
+    const step = cfg.steps[stepIdx];
+    const dur = cfg.durations[stepIdx];
+    const remaining = dur - elapsed;
+    circle.textContent = remaining;
+
+    // Animate
+    if (elapsed === 0) {
+      if (step === 'Inhale') circle.style.transform = `scale(1.5)`;
+      else if (step === 'Exhale') circle.style.transform = `scale(1)`;
+      circle.style.transition = `transform ${dur}s ease`;
+    }
+
+    elapsed++;
+    if (elapsed >= dur) { elapsed = 0; stepIdx = (stepIdx + 1) % cfg.steps.length; }
+    state.breathInterval = setTimeout(tick, 1000);
+  }
+  tick();
+}
+
+function stopBreathing() {
+  state.breathActive = false;
+  clearTimeout(state.breathInterval);
+  document.getElementById('breathStartBtn').textContent = '▶ Start';
+  document.getElementById('breathCircle').textContent = 'Breathe';
+  document.getElementById('breathCircle').style.transform = 'scale(1)';
+}
+
+// ─── Journal Prompts ─────────────────────────────────────────────
+async function loadJournalPrompts() {
+  const container = document.getElementById('journalPrompts');
+  container.innerHTML = '<div class="journal-prompt">Loading prompts…</div>';
+  try {
+    const r = await fetch('/api/journal-prompts');
+    const d = await r.json();
+    container.innerHTML = d.prompts.map(p =>
+      `<div class="journal-prompt" onclick="sendPromptToChat(this)">${p}</div>`
+    ).join('');
+  } catch(e) {
+    container.innerHTML = '<div class="journal-prompt">Could not load prompts. Try again.</div>';
+  }
+}
+
+function sendPromptToChat(el) {
+  document.getElementById('userInput').value = el.textContent;
+  sendMessage();
+}
+
+// ─── Messages ────────────────────────────────────────────────────
+function addBotMessage(text, withImageBtn = false) {
+  const area = document.getElementById('messagesArea');
+  const div = document.createElement('div');
+  div.className = 'msg-row';
+  div.innerHTML = `
+    <div class="avatar bot-av">🌿</div>
+    <div class="msg-content">
+      <div class="bubble bot-bubble">${formatText(text)}</div>
+      ${withImageBtn ? `<button class="gen-btn" onclick="openImageModal()">🎨 Generate a calming image</button>` : ''}
+      <div class="msg-time">${getTime()}</div>
+    </div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function addUserMessage(text) {
+  const area = document.getElementById('messagesArea');
+  const div = document.createElement('div');
+  div.className = 'msg-row user';
+  div.innerHTML = `
+    <div class="avatar user-av">✨</div>
+    <div class="msg-content">
+      <div class="bubble user-bubble">${formatText(text)}</div>
+      <div class="msg-time">${getTime()}</div>
+    </div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function addImageMessage(imageUrl, caption) {
+  const area = document.getElementById('messagesArea');
+  const div = document.createElement('div');
+  div.className = 'msg-row';
+  div.innerHTML = `
+    <div class="avatar bot-av">🌿</div>
+    <div class="msg-content">
+      <div class="chat-image" onclick="viewImage('${imageUrl}')">
+        <img src="${imageUrl}" alt="Wellness visualization" loading="lazy"/>
+        <div class="img-caption">🎨 ${caption || 'Your calming visualization'} · Click to expand</div>
+      </div>
+      <div class="msg-time">${getTime()}</div>
+    </div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping() {
+  const area = document.getElementById('messagesArea');
+  const div = document.createElement('div');
+  div.className = 'msg-row'; div.id = 'typingRow';
+  div.innerHTML = `
+    <div class="avatar bot-av">🌿</div>
+    <div class="bubble bot-bubble">
+      <div class="typing-indicator"><span></span><span></span><span></span></div>
+    </div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingRow');
+  if (t) t.remove();
+}
+
+function formatText(text) {
+  return text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+}
+
+function getTime() {
+  return new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+}
+
+// ─── Send Message ────────────────────────────────────────────────
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text || state.isLoading) return;
+
+  state.isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+  document.getElementById('suggestions').style.display = 'none';
+  input.value = ''; input.style.height = 'auto';
+  document.getElementById('charCount').textContent = '0 / 1000';
+
+  addUserMessage(text);
+  state.messages.push({ role: 'user', content: text });
+
+  showTyping();
+
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: state.messages, mood: state.currentMood })
+    });
+    const d = await r.json();
+    removeTyping();
+
+    if (d.error) {
+      addBotMessage('⚠️ ' + d.error);
+    } else {
+      state.messages.push({ role: 'assistant', content: d.reply });
+      addBotMessage(d.reply, d.suggestsImage);
+    }
+  } catch(e) {
+    removeTyping();
+    addBotMessage("I'm having trouble connecting to the server. Please make sure the server is running with `node server.js`");
+    console.error(e);
+  }
+
+  state.isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+  input.focus();
+}
+
+function useSuggestion(btn) {
+  document.getElementById('userInput').value = btn.textContent.replace(/^[^\w]+/, '').trim();
+  document.getElementById('suggestions').style.display = 'none';
+  sendMessage();
+}
+
+// ─── Image Generation ────────────────────────────────────────────
+function openImageModal() { document.getElementById('imageModal').classList.add('open'); }
+function closeImageModal() {
+  document.getElementById('imageModal').classList.remove('open');
+  document.querySelectorAll('.scene-opt').forEach(s => s.classList.remove('sel'));
+  document.getElementById('imagePromptInput').value = '';
+}
+
+function selectScene(el, prompt) {
+  document.querySelectorAll('.scene-opt').forEach(s => s.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('imagePromptInput').value = prompt;
+}
+
+async function generateImage() {
+  const prompt = document.getElementById('imagePromptInput').value.trim();
+  if (!prompt) { showToast('Please describe a scene or select one below'); return; }
+
+  const btn = document.getElementById('genImgBtn');
+  btn.disabled = true; btn.textContent = '⏳ Generating…';
+  closeImageModal();
+
+  addBotMessage("Creating your calming visualization… give me just a moment 🎨✨");
+  showTyping();
+
+  try {
+    const r = await fetch('/api/generate-image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, mood: state.currentMood })
+    });
+    const d = await r.json();
+    removeTyping();
+    addImageMessage(d.imageUrl, prompt);
+
+    if (d.source === 'curated') {
+      addBotMessage("Here's a curated wellness scene for you 🌿 For AI-generated custom images, add your Stability AI key to the .env file.");
+    } else {
+      addBotMessage("Here's your personalized calming scene 🌿 Take a moment to sit with this image and let it bring you peace. What do you notice?");
+      state.messages.push({ role: 'assistant', content: `[Generated wellness image for: ${prompt}]` });
+    }
+  } catch(e) {
+    removeTyping();
+    addBotMessage("I wasn't able to generate the image right now, but I'm still here with you. 🌿");
+  }
+
+  btn.disabled = false; btn.textContent = '✨ Generate Image';
+}
+
+function viewImage(url) {
+  document.getElementById('imgViewerSrc').src = url;
+  document.getElementById('imgViewer').style.display = 'flex';
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 130) + 'px';
+}
+
+function updateCharCount(el) {
+  document.getElementById('charCount').textContent = `${el.value.length} / 1000`;
+}
+
+function clearChat() {
+  if (!confirm('Clear this conversation?')) return;
+  document.getElementById('messagesArea').innerHTML = '<div class="day-divider">Today</div>';
+  document.getElementById('suggestions').style.display = 'flex';
+  state.messages = [];
+  setTimeout(() => addBotMessage("Whenever you're ready, I'm here. 🌿"), 300);
+}
+
+function showToast(msg, dur = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// Close modal on overlay click
+document.getElementById('imageModal').addEventListener('click', function(e) {
+  if (e.target === this) closeImageModal();
+});
+</script>
+</body>
+</html>
